@@ -1,25 +1,36 @@
 import { useState, useMemo } from 'react';
-import '../style/ListagemComp.css';
+import { useNavigate } from 'react-router-dom';
+import '../style/ListagemComp.css'; 
+
+const dadosIniciaisMock = [
+  { id: 1, nome: 'João Silva', email: 'joao.silva@gmail.com', cpf: '123.456.789-00', endereco: 'Rua das Flores, 123' },
+  { id: 2, nome: 'Maria Souza', email: 'maria.souza@hotmail.com', cpf: '987.654.321-00', endereco: 'Av. Brasil, 45' },
+  { id: 3, nome: 'Carlos Lima', email: 'carlos.lima@yahoo.com', cpf: '456.789.123-99', endereco: 'Rua Central, 890' },
+];
 
 const ListagemComp = () => {
-  const [clientes] = useState([
-    { id: 1, nome: 'João Silva', email: 'joao.silva@gmail.com', cpf: '123.456.789-00', endereco: 'Rua das Flores, 123' },
-    { id: 2, nome: 'Maria Souza', email: 'maria.souza@hotmail.com', cpf: '987.654.321-00', endereco: 'Av. Brasil, 45' },
-    { id: 3, nome: 'Carlos Lima', email: 'carlos.lima@yahoo.com', cpf: '456.789.123-99', endereco: 'Rua Central, 890' },
-    { id: 4, nome: 'Fernanda Rocha', email: 'fernanda.rocha@gmail.com', cpf: '789.123.456-11', endereco: 'Rua das Oliveiras, 78' },
-    { id: 5, nome: 'Lucas Pereira', email: 'lucas.pereira@outlook.com', cpf: '111.222.333-44', endereco: 'Av. São João, 999' },
-    { id: 6, nome: 'Juliana Costa', email: 'juliana.costa@gmail.com', cpf: '555.666.777-88', endereco: 'Rua do Sol, 101' },
-    { id: 7, nome: 'Eduardo Alves', email: 'eduardo.alves@hotmail.com', cpf: '999.888.777-66', endereco: 'Rua das Acácias, 450' },
-    { id: 8, nome: 'Patrícia Gomes', email: 'patricia.gomes@gmail.com', cpf: '333.222.111-00', endereco: 'Travessa Esperança, 20' },
-    { id: 9, nome: 'Rafael Martins', email: 'rafael.martins@yahoo.com', cpf: '222.333.444-55', endereco: 'Rua Marechal, 150' },
-    { id: 10, nome: 'Camila Duarte', email: 'camila.duarte@gmail.com', cpf: '444.555.666-77', endereco: 'Rua Primavera, 18' },
-    { id: 11, nome: 'André Santos', email: 'andre.santos@gmail.com', cpf: '555.444.333-22', endereco: 'Av. das Nações, 12' },
-    { id: 12, nome: 'Lívia Melo', email: 'livia.melo@hotmail.com', cpf: '666.777.888-99', endereco: 'Rua Azul, 321' },
-  ]);
+  const navigate = useNavigate();
+
+  const [clientes, setClientes] = useState(() => {
+    const clientesSalvos = localStorage.getItem('clientes');
+    if (clientesSalvos) {
+      return JSON.parse(clientesSalvos);
+    } else {
+      localStorage.setItem('clientes', JSON.stringify(dadosIniciaisMock));
+      return dadosIniciaisMock;
+    }
+  });
 
   const [filtro, setFiltro] = useState('');
-  const [paginaAtual, setPaginaAtual] = useState(1);
-  const clientesPorPagina = 5;
+  const [clienteEditando, setClienteEditando] = useState(null);
+  const formatarCPF = (value) => {
+    const apenasNumeros = value.replace(/\D/g, '');
+    const valorLimitado = apenasNumeros.slice(0, 11);
+    let cpfFormatado = valorLimitado.replace(/(\d{3})(\d)/, '$1.$2');
+    cpfFormatado = cpfFormatado.replace(/(\d{3})(\d)/, '$1.$2');
+    cpfFormatado = cpfFormatado.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    return cpfFormatado;
+  };
 
   const clientesFiltrados = useMemo(() => {
     return clientes.filter((cliente) =>
@@ -29,32 +40,48 @@ const ListagemComp = () => {
     );
   }, [clientes, filtro]);
 
-  const totalPaginas = Math.ceil(clientesFiltrados.length / clientesPorPagina);
-  const indiceInicial = (paginaAtual - 1) * clientesPorPagina;
-  const clientesPaginados = clientesFiltrados.slice(indiceInicial, indiceInicial + clientesPorPagina);
-
-  const handleEditar = (id) => {
-    console.log(`Editar cliente ID: ${id}`);
+  const handleSalvarEdicao = () => {
+    const clientesAtualizados = clientes.map((c) =>
+      c.id === clienteEditando.id ? clienteEditando : c
+    );
+    setClientes(clientesAtualizados);
+    localStorage.setItem('clientes', JSON.stringify(clientesAtualizados));
+    setClienteEditando(null);
   };
 
-  const handlePagina = (novaPagina) => {
-    if (novaPagina >= 1 && novaPagina <= totalPaginas) setPaginaAtual(novaPagina);
+  const handleExcluir = (clienteId) => {
+    if (window.confirm('Tem certeza que deseja excluir este cliente?')) {
+      const clientesAtualizados = clientes.filter((c) => c.id !== clienteId);
+      
+      setClientes(clientesAtualizados);
+      localStorage.setItem('clientes', JSON.stringify(clientesAtualizados));
+    }
+  };
+
+  const handleEditar = (cliente) => {
+    setClienteEditando({ ...cliente });
+  };
+
+  const handleFecharModal = () => {
+    setClienteEditando(null);
   };
 
   return (
     <div className="listagem-container">
       <h2>📋 Listagem de Clientes</h2>
 
-      <input
-        type="text"
-        placeholder="Buscar por nome, e-mail, CPF ou endereço..."
-        value={filtro}
-        onChange={(e) => {
-          setFiltro(e.target.value);
-          setPaginaAtual(1);
-        }}
-        className="input-filtro"
-      />
+      <div className="top-bar">
+        <input
+          type="text"
+          placeholder="Buscar por nome, e-mail, CPF ou endereço..."
+          value={filtro}
+          onChange={(e) => setFiltro(e.target.value)}
+          className="input-filtro"
+        />
+        <button className="btn-cadastrar" onClick={() => navigate('/cadastro')}>
+          ➕ Cadastrar Cliente
+        </button>
+      </div>
 
       <table className="tabela-clientes">
         <thead>
@@ -67,37 +94,88 @@ const ListagemComp = () => {
           </tr>
         </thead>
         <tbody>
-          {clientesPaginados.length > 0 ? (
-            clientesPaginados.map((cliente) => (
+          {clientesFiltrados.length > 0 ? (
+            clientesFiltrados.map((cliente) => (
               <tr key={cliente.id}>
                 <td>{cliente.nome}</td>
                 <td>{cliente.email}</td>
                 <td>{cliente.cpf}</td>
                 <td>{cliente.endereco}</td>
-                <td>
-                  <button className="btn-editar" onClick={() => handleEditar(cliente.id)}>
+                <td className="acoes-cell"> 
+                  <button
+                    className="btn-editar"
+                    onClick={() => handleEditar(cliente)}
+                  >
                     ✏️ Editar
+                  </button>
+                  <button
+                    className="btn-excluir" 
+                    onClick={() => handleExcluir(cliente.id)}
+                  >
+                    🗑️ Excluir
                   </button>
                 </td>
               </tr>
             ))
           ) : (
             <tr>
-              <td colSpan="5" className="sem-resultados">Nenhum cliente encontrado.</td>
+              <td colSpan="5" className="sem-resultados">
+                Nenhum cliente encontrado.
+              </td>
             </tr>
           )}
         </tbody>
       </table>
+      {clienteEditando && (
+        <div className="modal-overlay" onClick={handleFecharModal}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Editar Cliente</h3>
+            <label>Nome:</label>
+            <input
+              type="text"
+              value={clienteEditando.nome}
+              onChange={(e) =>
+                setClienteEditando({ ...clienteEditando, nome: e.target.value })
+              }
+            />
+            <label>E-mail:</label>
+            <input
+              type="email"
+              value={clienteEditando.email}
+              onChange={(e) =>
+                setClienteEditando({ ...clienteEditando, email: e.target.value })
+              }
+            />
+            <label>CPF:</label>
+            <input
+              type="text"
+              value={clienteEditando.cpf}
+              onChange={(e) =>
+                setClienteEditando({ ...clienteEditando, cpf: formatarCPF(e.target.value) })
+              }
+              maxLength="14"
+            />
+            <label>Endereço:</label>
+            <input
+              type="text"
+              value={clienteEditando.endereco}
+              onChange={(e) =>
+                setClienteEditando({
+                  ...clienteEditando,
+                  endereco: e.target.value,
+                })
+              }
+            />
 
-      {totalPaginas > 1 && (
-        <div className="paginacao">
-          <button onClick={() => handlePagina(paginaAtual - 1)} disabled={paginaAtual === 1}>
-            ⬅️ Anterior
-          </button>
-          <span>Página {paginaAtual} de {totalPaginas}</span>
-          <button onClick={() => handlePagina(paginaAtual + 1)} disabled={paginaAtual === totalPaginas}>
-            Próxima ➡️
-          </button>
+            <div className="modal-buttons">
+              <button onClick={handleSalvarEdicao} className="btn-salvar">
+                💾 Salvar
+              </button>
+              <button onClick={handleFecharModal} className="btn-cancelar">
+                ❌ Cancelar
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
