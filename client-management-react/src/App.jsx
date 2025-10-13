@@ -1,11 +1,15 @@
 import "./App.css";
-import { BrowserRouter as Router } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import ListagemComp from "./components/ListagemComp";
+import CadastroCliente from "./screens/CadastroCliente";
 
 function App() {
   return (
     <Router>
-      <ListagemComp />
+      <Routes>
+        <Route path="/" element={<ListagemComp />} />
+        <Route path="/cadastro" element={<CadastroCliente />} />
+      </Routes>
     </Router>
   );
 }
