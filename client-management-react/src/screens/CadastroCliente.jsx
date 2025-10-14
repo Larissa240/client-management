@@ -1,54 +1,50 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import * as clientService from '../services/clientService';
 import '../style/CadastroCliente.css'; 
 
 const CadastroCliente = () => {
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
-    nome: '',
+    name: '',
     email: '',
-    cpf: '',
-    endereco: '',
+    phone: '',
+    address: '',
   });
-
-  const formatarCPF = (value) => {
-    const apenasNumeros = value.replace(/\D/g, '');
-    const valorLimitado = apenasNumeros.slice(0, 11);
-    let cpfFormatado = valorLimitado.replace(/(\d{3})(\d)/, '$1.$2');
-    cpfFormatado = cpfFormatado.replace(/(\d{3})(\d)/, '$1.$2');
-    cpfFormatado = cpfFormatado.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-    
-    return cpfFormatado;
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (name === 'cpf') {
-      setForm({ ...form, [name]: formatarCPF(value) });
-    } else {
-      setForm({ ...form, [name]: value });
-    }
+    setForm({ ...form, [name]: value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const clientesAtuais = JSON.parse(localStorage.getItem('clientes')) || [];
-    const novoCliente = { ...form, id: Date.now() };
-    const novaListaDeClientes = [...clientesAtuais, novoCliente];
-    localStorage.setItem('clientes', JSON.stringify(novaListaDeClientes));
 
-    console.log('Novo cliente salvo:', novoCliente);
+    try {
+      await clientService.createClient(form);
 
-    navigate('/'); 
+      alert('Cliente cadastrado com sucesso!');
+      navigate('/'); 
+    } catch (error) {
+      console.error('Erro ao cadastrar cliente:', error);
+      alert('Ocorreu um erro ao cadastrar o cliente. Verifique os dados e tente novamente.');
+    }
   };
 
   return (
     <div className="cadastro-container">
       <h2>🧾 Cadastro de Cliente</h2>
+
       <form onSubmit={handleSubmit} className="form-cadastro">
+
         <label>Nome:</label>
-        <input name="nome" value={form.nome} onChange={handleChange} required />
+        <input 
+          name="name" 
+          value={form.name} 
+          onChange={handleChange} 
+          required 
+        />
 
         <label>E-mail:</label>
         <input
@@ -59,20 +55,19 @@ const CadastroCliente = () => {
           required
         />
 
-        <label>CPF:</label>
+        <label>Telefone:</label>
         <input
-          name="cpf"
-          value={form.cpf}
+          name="phone" 
+          value={form.phone}
           onChange={handleChange}
-          placeholder="000.000.000-00"
-          maxLength="14" 
+          placeholder="(XX) XXXXX-XXXX"
           required
         />
 
         <label>Endereço:</label>
         <input
-          name="endereco"
-          value={form.endereco}
+          name="address" 
+          value={form.address}
           onChange={handleChange}
           required
         />

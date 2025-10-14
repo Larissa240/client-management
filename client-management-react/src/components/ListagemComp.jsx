@@ -1,60 +1,65 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import * as clientService from '../services/clientService';
 import '../style/ListagemComp.css'; 
-
-const dadosIniciaisMock = [
-  { id: 1, nome: 'João Silva', email: 'joao.silva@gmail.com', cpf: '123.456.789-00', endereco: 'Rua das Flores, 123' },
-  { id: 2, nome: 'Maria Souza', email: 'maria.souza@hotmail.com', cpf: '987.654.321-00', endereco: 'Av. Brasil, 45' },
-  { id: 3, nome: 'Carlos Lima', email: 'carlos.lima@yahoo.com', cpf: '456.789.123-99', endereco: 'Rua Central, 890' },
-];
 
 const ListagemComp = () => {
   const navigate = useNavigate();
 
-  const [clientes, setClientes] = useState(() => {
-    const clientesSalvos = localStorage.getItem('clientes');
-    if (clientesSalvos) {
-      return JSON.parse(clientesSalvos);
-    } else {
-      localStorage.setItem('clientes', JSON.stringify(dadosIniciaisMock));
-      return dadosIniciaisMock;
-    }
-  });
-
+  const [clientes, setClientes] = useState([]);
   const [filtro, setFiltro] = useState('');
   const [clienteEditando, setClienteEditando] = useState(null);
-  const formatarCPF = (value) => {
-    const apenasNumeros = value.replace(/\D/g, '');
-    const valorLimitado = apenasNumeros.slice(0, 11);
-    let cpfFormatado = valorLimitado.replace(/(\d{3})(\d)/, '$1.$2');
-    cpfFormatado = cpfFormatado.replace(/(\d{3})(\d)/, '$1.$2');
-    cpfFormatado = cpfFormatado.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-    return cpfFormatado;
-  };
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchClients = async () => {
+      try {
+        const response = await clientService.getAllClients();
+        setClientes(response.data);
+      } catch (err) {
+        console.error('Erro ao buscar clientes:', err);
+        setError('Não foi possível carregar os clientes. Tente novamente mais tarde.');
+      }
+    };
+
+    fetchClients();
+  }, []);
 
   const clientesFiltrados = useMemo(() => {
     return clientes.filter((cliente) =>
       Object.values(cliente).some((valor) =>
-        valor.toString().toLowerCase().includes(filtro.toLowerCase())
+        valor && valor.toString().toLowerCase().includes(filtro.toLowerCase())
       )
     );
   }, [clientes, filtro]);
 
-  const handleSalvarEdicao = () => {
-    const clientesAtualizados = clientes.map((c) =>
-      c.id === clienteEditando.id ? clienteEditando : c
-    );
-    setClientes(clientesAtualizados);
-    localStorage.setItem('clientes', JSON.stringify(clientesAtualizados));
-    setClienteEditando(null);
+  const handleSalvarEdicao = async () => {
+    if (!clienteEditando) return;
+
+    try {
+      const response = await clientService.updateClient(clienteEditando.id, clienteEditando);
+      const clienteAtualizado = response.data;
+
+      setClientes(clientes.map((c) =>
+        c.id === clienteAtualizado.id ? clienteAtualizado : c
+      ));
+
+      setClienteEditando(null);
+    } catch (err) {
+      console.error('Erro ao atualizar cliente:', err);
+      alert('Falha ao atualizar o cliente.');
+    }
   };
 
-  const handleExcluir = (clienteId) => {
+  const handleExcluir = async (clienteId) => {
     if (window.confirm('Tem certeza que deseja excluir este cliente?')) {
-      const clientesAtualizados = clientes.filter((c) => c.id !== clienteId);
-      
-      setClientes(clientesAtualizados);
-      localStorage.setItem('clientes', JSON.stringify(clientesAtualizados));
+      try {
+        await clientService.deleteClient(clienteId);
+        setClientes(clientes.filter((c) => c.id !== clienteId));
+      } catch (err) {
+        console.error('Erro ao excluir cliente:', err);
+        alert('Falha ao excluir o cliente.');
+      }
     }
   };
 
@@ -69,11 +74,12 @@ const ListagemComp = () => {
   return (
     <div className="listagem-container">
       <h2>📋 Listagem de Clientes</h2>
+      {error && <p className="error-message">{error}</p>}
 
       <div className="top-bar">
         <input
           type="text"
-          placeholder="Buscar por nome, e-mail, CPF ou endereço..."
+          placeholder="Buscar por nome, e-mail, telefone ou endereço..."
           value={filtro}
           onChange={(e) => setFiltro(e.target.value)}
           className="input-filtro"
@@ -88,7 +94,7 @@ const ListagemComp = () => {
           <tr>
             <th>Nome</th>
             <th>E-mail</th>
-            <th>CPF</th>
+            <th>Telefone</th>
             <th>Endereço</th>
             <th>Ações</th>
           </tr>
@@ -97,10 +103,10 @@ const ListagemComp = () => {
           {clientesFiltrados.length > 0 ? (
             clientesFiltrados.map((cliente) => (
               <tr key={cliente.id}>
-                <td>{cliente.nome}</td>
+                <td>{cliente.name}</td>
                 <td>{cliente.email}</td>
-                <td>{cliente.cpf}</td>
-                <td>{cliente.endereco}</td>
+                <td>{cliente.phone}</td>
+                <td>{cliente.address}</td>
                 <td className="acoes-cell"> 
                   <button
                     className="btn-editar"
@@ -126,6 +132,7 @@ const ListagemComp = () => {
           )}
         </tbody>
       </table>
+
       {clienteEditando && (
         <div className="modal-overlay" onClick={handleFecharModal}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -133,9 +140,9 @@ const ListagemComp = () => {
             <label>Nome:</label>
             <input
               type="text"
-              value={clienteEditando.nome}
+              value={clienteEditando.name}
               onChange={(e) =>
-                setClienteEditando({ ...clienteEditando, nome: e.target.value })
+                setClienteEditando({ ...clienteEditando, name: e.target.value })
               }
             />
             <label>E-mail:</label>
@@ -146,24 +153,20 @@ const ListagemComp = () => {
                 setClienteEditando({ ...clienteEditando, email: e.target.value })
               }
             />
-            <label>CPF:</label>
+            <label>Telefone:</label>
             <input
               type="text"
-              value={clienteEditando.cpf}
+              value={clienteEditando.phone}
               onChange={(e) =>
-                setClienteEditando({ ...clienteEditando, cpf: formatarCPF(e.target.value) })
+                setClienteEditando({ ...clienteEditando, phone: e.target.value })
               }
-              maxLength="14"
             />
             <label>Endereço:</label>
             <input
               type="text"
-              value={clienteEditando.endereco}
+              value={clienteEditando.address}
               onChange={(e) =>
-                setClienteEditando({
-                  ...clienteEditando,
-                  endereco: e.target.value,
-                })
+                setClienteEditando({ ...clienteEditando, address: e.target.value })
               }
             />
 
