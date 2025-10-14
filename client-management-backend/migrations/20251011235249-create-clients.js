@@ -7,6 +7,8 @@ module.exports = {
       email: Sequelize.STRING,
       phone: Sequelize.STRING,
       address: Sequelize.STRING
+    }, {
+      timestamps: false // <- desativa createdAt e updatedAt
     });
   },
   async down(queryInterface, Sequelize) {

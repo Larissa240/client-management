@@ -137,32 +137,36 @@ const ListagemComp = () => {
         <div className="modal-overlay" onClick={handleFecharModal}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3>Editar Cliente</h3>
-            <label>Nome:</label>
+            <label htmlFor='edit-name'>Nome:</label>
             <input
+              id='edit-name'
               type="text"
               value={clienteEditando.name}
               onChange={(e) =>
                 setClienteEditando({ ...clienteEditando, name: e.target.value })
               }
             />
-            <label>E-mail:</label>
+            <label htmlFor='edit-email'>E-mail:</label>
             <input
+              id='edit-email'
               type="email"
               value={clienteEditando.email}
               onChange={(e) =>
                 setClienteEditando({ ...clienteEditando, email: e.target.value })
               }
             />
-            <label>Telefone:</label>
+            <label htmlFor='edit-phone'>Telefone:</label>
             <input
+              id='edit-phone'
               type="text"
               value={clienteEditando.phone}
               onChange={(e) =>
                 setClienteEditando({ ...clienteEditando, phone: e.target.value })
               }
             />
-            <label>Endereço:</label>
+            <label htmlFor='edit-address'>Endereço:</label>
             <input
+              id='edit-address'
               type="text"
               value={clienteEditando.address}
               onChange={(e) =>
