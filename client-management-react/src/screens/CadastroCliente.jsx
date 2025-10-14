@@ -38,16 +38,18 @@ const CadastroCliente = () => {
 
       <form onSubmit={handleSubmit} className="form-cadastro">
 
-        <label>Nome:</label>
+        <label htmlFor='edit-name'>Nome:</label>
         <input 
+          id='edit-name'
           name="name" 
           value={form.name} 
           onChange={handleChange} 
           required 
         />
 
-        <label>E-mail:</label>
+        <label htmlFor='edit-email'>E-mail:</label>
         <input
+          id='edit-email'
           name="email"
           type="email"
           value={form.email}
@@ -55,8 +57,9 @@ const CadastroCliente = () => {
           required
         />
 
-        <label>Telefone:</label>
+        <label htmlFor='edit-phone'>Telefone:</label>
         <input
+          id='edit-phone'
           name="phone" 
           value={form.phone}
           onChange={handleChange}
@@ -64,8 +67,9 @@ const CadastroCliente = () => {
           required
         />
 
-        <label>Endereço:</label>
+        <label htmlFor='edit-address'>Endereço:</label>
         <input
+          id='edit-address'
           name="address" 
           value={form.address}
           onChange={handleChange}
