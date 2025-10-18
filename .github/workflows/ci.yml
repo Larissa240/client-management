@@ -1,0 +1,126 @@
+name: CI - React + Node + PostgreSQL
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+
+jobs:
+  
+  frontend:
+    name: React
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client-management-react
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Linting e formatação
+        run: |
+          npm run lint
+          npm run prettier:check
+
+      - name: Testes unitários
+        run: npm test -- --ci --coverage
+
+      - name: Testes E2E 
+        uses: cypress-io/github-action@v6
+        with:
+          start: npm run dev
+          wait-on: 'http://localhost:5173'
+          browser: chrome
+
+  backend:
+    name: Node.js
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client-management-backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: testdb
+        ports:
+          - 3001:3001
+        options: >-
+          --health-cmd="pg_isready -U test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Linting e formatação
+        run: |
+          npm run lint
+          npm run prettier:check
+
+      - name: Testes 
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/testdb
+        run: npm test
+
+  migrations:
+    name: PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: migration_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    defaults:
+      run:
+        working-directory: ./client-management-backend
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Executar migrações
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/migration_test
+        run: npm run migrate
+
+      - name: Reverter migrações 
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/migration_test
+        run: npm run migrate:undo
+ 
